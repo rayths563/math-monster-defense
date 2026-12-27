@@ -469,3 +469,106 @@ button { font: inherit; }
   .question-panel { padding: 13px; }
   .game-footer { font-size: 9px; }
 }
+
+
+/* ===== 업그레이드: 마법 효과 지속 시간 ===== */
+.magic-bolt {
+  animation-duration: 0.7s;
+}
+
+/* ===== 업그레이드: 방어벽 구매 UI ===== */
+.status-bar {
+  grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) auto auto;
+}
+
+.wall-buy-button {
+  min-height: 43px;
+  padding: 8px 13px;
+  color: #fff7df;
+  background: linear-gradient(180deg, #d99a3d, #a96a20);
+  border: 3px solid #70451b;
+  box-shadow: 0 3px 0 #70451b;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wall-buy-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #edb451, #bd7a2b);
+}
+
+.wall-buy-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+.defense-wall {
+  position: absolute;
+  z-index: 5;
+  top: 18%;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.wall-bricks {
+  width: 52px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  line-height: 1;
+  filter: drop-shadow(2px 3px 1px #55402c);
+}
+
+.defense-wall > span {
+  margin-top: 2px;
+  padding: 2px 5px;
+  border: 1px solid #fff0bd;
+  border-radius: 4px;
+  color: #fff;
+  background: #654b36;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.wall-health-track {
+  width: 48px;
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid #fff;
+  background: #593c35;
+}
+
+.wall-health-track div {
+  height: 100%;
+  background: #68d65b;
+  transition: width 0.2s;
+}
+
+.monster-at-wall .monster-sprite {
+  animation: none;
+}
+
+/* 작은 화면에서는 상태 표시와 구매 버튼을 두 줄로 배치 */
+@media (max-width: 650px) {
+  .status-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .coin-display {
+    grid-column: auto;
+    justify-self: stretch;
+    text-align: center;
+  }
+
+  .wall-buy-button {
+    width: 100%;
+    min-height: 42px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+}

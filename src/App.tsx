@@ -64,20 +64,29 @@ function App() {
   const [feedbackType, setFeedbackType] = useState<'normal' | 'good' | 'bad'>('normal')
   const [attack, setAttack] = useState(false)
   const [enemyAtCastle, setEnemyAtCastle] = useState(false)
+  const [wallHp, setWallHp] = useState<number | null>(null)
+  const [enemyAtWall, setEnemyAtWall] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [gameStatus, setGameStatus] = useState<GameStatus>('playing')
 
   const stageTarget = 5 + (stage - 1)
   const enemyMaxHp = 3 + Math.floor((stage - 1) / 2)
   const movementSpeed = Math.max(250, 650 - (stage - 1) * 60)
+  const wallPosition = 58
 
   // 몬스터는 오른쪽에서 왼쪽의 성을 향해 이동한다.
   useEffect(() => {
-    if (gameStatus !== 'playing' || isPaused || enemyAtCastle) return
+    if (gameStatus !== 'playing' || isPaused || enemyAtCastle || enemyAtWall) return
 
     const timer = window.setInterval(() => {
       setEnemyPosition((position) => {
         const nextPosition = position - 2
+        if (wallHp !== null && nextPosition <= wallPosition + 6) {
+          setEnemyAtWall(true)
+          setFeedback('몬스터가 방어벽에 막혔어! 벽을 공격하고 있어!')
+          setFeedbackType('bad')
+          return wallPosition + 6
+        }
         if (nextPosition <= 10) {
           setEnemyAtCastle(true)
           setFeedback('몬스터가 성 앞에 도착했어! 계속 공격하고 있어!')
@@ -89,9 +98,32 @@ function App() {
     }, movementSpeed)
 
     return () => window.clearInterval(timer)
-  }, [gameStatus, isPaused, enemyAtCastle, movementSpeed])
+  }, [gameStatus, isPaused, enemyAtCastle, enemyAtWall, wallHp, movementSpeed])
 
-  // 성 앞에 도착한 몬스터는 제자리에 머물며 1초마다 성 체력을 깎는다.
+  // 방어벽에 막힌 몬스터는 벽을 공격한다.
+  useEffect(() => {
+    if (gameStatus !== 'playing' || isPaused || !enemyAtWall || wallHp === null) return
+
+    const timer = window.setInterval(() => {
+      setWallHp((hp) => {
+        if (hp === null) return null
+        const nextHp = Math.max(0, hp - 20)
+        if (nextHp === 0) {
+          setEnemyAtWall(false)
+          setFeedback('방어벽이 무너졌어! 몬스터가 다시 이동해!')
+          setFeedbackType('bad')
+        } else {
+          setFeedback(`몬스터가 방어벽을 공격 중! 벽 내구도 ${nextHp}/50`)
+          setFeedbackType('bad')
+        }
+        return nextHp === 0 ? null : nextHp
+      })
+    }, 1000)
+
+    return () => window.clearInterval(timer)
+  }, [gameStatus, isPaused, enemyAtWall, wallHp])
+
+  // 성 앞에 도착한 몬스터는 제자리에 머물며 기존보다 40% 속도로 성 체력을 깎는다.
   useEffect(() => {
     if (gameStatus !== 'playing' || isPaused || !enemyAtCastle) return
 
@@ -108,7 +140,7 @@ function App() {
         }
         return nextHp
       })
-    }, 1000)
+    }, 2500)
 
     return () => window.clearInterval(timer)
   }, [gameStatus, isPaused, enemyAtCastle])
@@ -125,7 +157,7 @@ function App() {
     setFeedback('정답이야! 마법 공격 발사!')
     setFeedbackType('good')
     setAttack(true)
-    window.setTimeout(() => setAttack(false), 350)
+    window.setTimeout(() => setAttack(false), 700)
     setCoins((value) => value + 10)
     setQuestion(createQuestion(stage))
 
@@ -137,11 +169,20 @@ function App() {
       setEnemyHp(enemyMaxHp)
       setEnemyPosition(86)
       setEnemyAtCastle(false)
+      setEnemyAtWall(false)
 
       if (nextDefeated >= stageTarget) setGameStatus('won')
     } else {
       setEnemyHp((hp) => hp - 1)
     }
+  }
+
+  function buyWall() {
+    if (gameStatus !== 'playing' || isPaused || coins < 100 || wallHp !== null) return
+    setCoins((value) => value - 100)
+    setWallHp(50)
+    setFeedback('방어벽 설치 완료! 내구도 50')
+    setFeedbackType('good')
   }
 
   function nextStage() {
@@ -152,6 +193,7 @@ function App() {
     setEnemyHp(3 + Math.floor((next - 1) / 2))
     setDefeated(0)
     setEnemyAtCastle(false)
+    setEnemyAtWall(false)
     setIsPaused(false)
     setFeedback(`STAGE ${next} 시작! 더 강해진 몬스터를 막아 줘!`)
     setFeedbackType('normal')
@@ -170,6 +212,8 @@ function App() {
     setFeedbackType('normal')
     setAttack(false)
     setEnemyAtCastle(false)
+    setEnemyAtWall(false)
+    setWallHp(null)
     setIsPaused(false)
     setGameStatus('playing')
   }
@@ -217,6 +261,13 @@ function App() {
           </div>
         </div>
         <div className="coin-display">🪙 {coins}</div>
+        <button
+          className="wall-buy-button"
+          onClick={buyWall}
+          disabled={gameStatus !== 'playing' || isPaused || coins < 100 || wallHp !== null}
+        >
+          🧱 방어벽 구매 (100)
+        </button>
       </section>
 
       <section className="battlefield">
@@ -238,8 +289,17 @@ function App() {
           <div className={`defense-tower ${attack ? 'tower-attack' : ''}`}>
             <img className="tower-symbol" src="/wizard-sprite.png" alt="마법사" />
           </div>
+          {wallHp !== null && (
+            <div className="defense-wall" style={{ left: `${wallPosition}%` }}>
+              <div className="wall-health-track">
+                <div style={{ width: `${(wallHp / 50) * 100}%` }} />
+              </div>
+              <div className="wall-bricks">🧱</div>
+              <span>벽 {wallHp}/50</span>
+            </div>
+          )}
           <div
-            className={`monster ${enemyAtCastle ? 'monster-at-castle' : ''}`}
+            className={`monster ${enemyAtCastle ? 'monster-at-castle' : ''} ${enemyAtWall ? 'monster-at-wall' : ''}`}
             style={{ left: `${enemyPosition}%` }}
           >
             <img className="monster-sprite" src={monsterImages[monsterIndex]} alt={monsterNames[monsterIndex]} />

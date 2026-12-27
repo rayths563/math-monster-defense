@@ -7,34 +7,38 @@ type MathQuestion = {
   choices: number[]
 }
 
-function createQuestion(): MathQuestion {
+type GameStatus = 'playing' | 'won' | 'lost'
+
+function createQuestion(stage: number): MathQuestion {
   const operations = ['+', '-', '×', '÷']
   const operation = operations[Math.floor(Math.random() * operations.length)]
-
   let a = 0
   let b = 0
   let answer = 0
 
   if (operation === '+') {
-    a = Math.floor(Math.random() * 500) + 100
-    b = Math.floor(Math.random() * 400) + 100
+    const range = 500 + (stage - 1) * 100
+    a = Math.floor(Math.random() * range) + 100
+    b = Math.floor(Math.random() * range) + 100
     answer = a + b
   } else if (operation === '-') {
-    a = Math.floor(Math.random() * 500) + 300
+    const range = 500 + (stage - 1) * 100
+    a = Math.floor(Math.random() * range) + 300
     b = Math.floor(Math.random() * a)
     answer = a - b
   } else if (operation === '×') {
-    a = Math.floor(Math.random() * 9) + 2
-    b = Math.floor(Math.random() * 9) + 2
+    const max = Math.min(9 + Math.floor((stage - 1) / 2), 15)
+    a = Math.floor(Math.random() * (max - 1)) + 2
+    b = Math.floor(Math.random() * (max - 1)) + 2
     answer = a * b
   } else {
-    b = Math.floor(Math.random() * 9) + 2
-    answer = Math.floor(Math.random() * 9) + 2
+    const max = Math.min(9 + Math.floor((stage - 1) / 2), 15)
+    b = Math.floor(Math.random() * (max - 1)) + 2
+    answer = Math.floor(Math.random() * (max - 1)) + 2
     a = b * answer
   }
 
   const choices = new Set<number>([answer])
-
   while (choices.size < 4) {
     const offset = Math.floor(Math.random() * 11) - 5
     const candidate = answer + (offset === 0 ? 7 : offset)
@@ -49,8 +53,9 @@ function createQuestion(): MathQuestion {
 }
 
 function App() {
-  const [question, setQuestion] = useState<MathQuestion>(() => createQuestion())
-  const [enemyPosition, setEnemyPosition] = useState(0)
+  const [stage, setStage] = useState(1)
+  const [question, setQuestion] = useState<MathQuestion>(() => createQuestion(1))
+  const [enemyPosition, setEnemyPosition] = useState(86)
   const [enemyHp, setEnemyHp] = useState(3)
   const [castleHp, setCastleHp] = useState(100)
   const [defeated, setDefeated] = useState(0)
@@ -58,34 +63,58 @@ function App() {
   const [feedback, setFeedback] = useState('정답을 맞히고 왕국을 지켜 줘!')
   const [feedbackType, setFeedbackType] = useState<'normal' | 'good' | 'bad'>('normal')
   const [attack, setAttack] = useState(false)
-  const [gameStatus, setGameStatus] = useState<'playing' | 'won' | 'lost'>('playing')
+  const [enemyAtCastle, setEnemyAtCastle] = useState(false)
+  const [isPaused, setIsPaused] = useState(false)
+  const [gameStatus, setGameStatus] = useState<GameStatus>('playing')
 
+  const stageTarget = 5 + (stage - 1)
+  const enemyMaxHp = 3 + Math.floor((stage - 1) / 2)
+  const movementSpeed = Math.max(250, 650 - (stage - 1) * 60)
+
+  // 몬스터는 오른쪽에서 왼쪽의 성을 향해 이동한다.
   useEffect(() => {
-    if (gameStatus !== 'playing') return
+    if (gameStatus !== 'playing' || isPaused || enemyAtCastle) return
 
     const timer = window.setInterval(() => {
       setEnemyPosition((position) => {
-        if (position >= 92) {
-          setCastleHp((hp) => {
-            const nextHp = Math.max(0, hp - 20)
-            if (nextHp === 0) setGameStatus('lost')
-            return nextHp
-          })
-          setFeedback('몬스터가 성에 도착했어! 성을 지켜 줘!')
+        const nextPosition = position - 2
+        if (nextPosition <= 10) {
+          setEnemyAtCastle(true)
+          setFeedback('몬스터가 성 앞에 도착했어! 계속 공격하고 있어!')
           setFeedbackType('bad')
-          setEnemyHp(3)
-          return 0
+          return 10
         }
-
-        return position + 2
+        return nextPosition
       })
-    }, 650)
+    }, movementSpeed)
 
     return () => window.clearInterval(timer)
-  }, [gameStatus])
+  }, [gameStatus, isPaused, enemyAtCastle, movementSpeed])
+
+  // 성 앞에 도착한 몬스터는 제자리에 머물며 1초마다 성 체력을 깎는다.
+  useEffect(() => {
+    if (gameStatus !== 'playing' || isPaused || !enemyAtCastle) return
+
+    const timer = window.setInterval(() => {
+      setCastleHp((hp) => {
+        const nextHp = Math.max(0, hp - 20)
+        if (nextHp === 0) {
+          setGameStatus('lost')
+          setFeedback('성의 내구도가 모두 소진됐어!')
+          setFeedbackType('bad')
+        } else {
+          setFeedback(`몬스터가 성을 공격했어! 성 체력 ${nextHp}/100`)
+          setFeedbackType('bad')
+        }
+        return nextHp
+      })
+    }, 1000)
+
+    return () => window.clearInterval(timer)
+  }, [gameStatus, isPaused, enemyAtCastle])
 
   function chooseAnswer(choice: number) {
-    if (gameStatus !== 'playing') return
+    if (gameStatus !== 'playing' || isPaused) return
 
     if (choice !== question.answer) {
       setFeedback('아쉽다! 다시 한번 생각해 봐!')
@@ -98,36 +127,57 @@ function App() {
     setAttack(true)
     window.setTimeout(() => setAttack(false), 350)
     setCoins((value) => value + 10)
-    setQuestion(createQuestion())
+    setQuestion(createQuestion(stage))
 
     if (enemyHp <= 1) {
-      const totalDefeated = defeated + 1
-      setDefeated(totalDefeated)
+      const nextDefeated = defeated + 1
+      setDefeated(nextDefeated)
       setFeedback('몬스터 처치 성공! 코인 10개 획득!')
-      setEnemyHp(3)
-      setEnemyPosition(0)
+      setFeedbackType('good')
+      setEnemyHp(enemyMaxHp)
+      setEnemyPosition(86)
+      setEnemyAtCastle(false)
 
-      if (totalDefeated >= 5) {
-        setGameStatus('won')
-      }
+      if (nextDefeated >= stageTarget) setGameStatus('won')
     } else {
       setEnemyHp((hp) => hp - 1)
     }
   }
 
+  function nextStage() {
+    const next = stage + 1
+    setStage(next)
+    setQuestion(createQuestion(next))
+    setEnemyPosition(86)
+    setEnemyHp(3 + Math.floor((next - 1) / 2))
+    setDefeated(0)
+    setEnemyAtCastle(false)
+    setIsPaused(false)
+    setFeedback(`STAGE ${next} 시작! 더 강해진 몬스터를 막아 줘!`)
+    setFeedbackType('normal')
+    setGameStatus('playing')
+  }
+
   function restartGame() {
-    setQuestion(createQuestion())
-    setEnemyPosition(0)
+    setStage(1)
+    setQuestion(createQuestion(1))
+    setEnemyPosition(86)
     setEnemyHp(3)
     setCastleHp(100)
     setDefeated(0)
     setCoins(0)
     setFeedback('정답을 맞히고 왕국을 지켜 줘!')
     setFeedbackType('normal')
+    setAttack(false)
+    setEnemyAtCastle(false)
+    setIsPaused(false)
     setGameStatus('playing')
   }
 
-  const progress = Math.min(100, (defeated / 5) * 100)
+  const progress = Math.min(100, (defeated / stageTarget) * 100)
+  const monsterIndex = (defeated + stage - 1) % 3
+  const monsterImages = ['/slime-sprite.png', '/bat-sprite.png', '/imp-sprite.png']
+  const monsterNames = ['슬라임', '박쥐', '임프']
 
   return (
     <main className="game-shell">
@@ -139,7 +189,16 @@ function App() {
             <h1>MATH MONSTER DEFENSE</h1>
           </div>
         </div>
-        <div className="stage-label">STAGE 1 <span>·</span> 연산 숲</div>
+        <div className="header-actions">
+          <div className="stage-label">STAGE {stage} <span>·</span> 연산 숲</div>
+          <button
+            className="pause-button"
+            onClick={() => setIsPaused((paused) => !paused)}
+            disabled={gameStatus !== 'playing'}
+          >
+            {isPaused ? '▶ 재개' : 'Ⅱ 일시정지'}
+          </button>
+        </div>
       </header>
 
       <section className="status-bar">
@@ -152,7 +211,7 @@ function App() {
         </div>
         <div className="status-item">
           <span>👾 처치한 몬스터</span>
-          <strong>{defeated} / 5</strong>
+          <strong>{defeated} / {stageTarget}</strong>
           <div className="health-track">
             <div className="health-fill progress-fill" style={{ width: `${progress}%` }} />
           </div>
@@ -166,51 +225,42 @@ function App() {
           <span className="cloud cloud-two">☁</span>
           <span className="sun">☀</span>
         </div>
-
         <div className="mountains">
           <span>▲</span><span>▲</span><span>▲</span><span>▲</span>
         </div>
-
         <div className="battle-ground">
           <div className="castle">
             <div className="castle-flag">🚩</div>
             <div className="castle-tower">🏰</div>
             <span>우리 왕국</span>
           </div>
-
           <div className="road" />
-
           <div className={`defense-tower ${attack ? 'tower-attack' : ''}`}>
-  <img
-    className="tower-symbol"
-    src="/wizard-sprite.png"
-    alt="마법사"
-  />
-            </div>
-
-            <div
-              className="monster"
-            style={{ left: `${Math.min(enemyPosition + 8, 86)}%` }}
-          >
-            <img
-  className="monster-sprite"
-  src={['/slime-sprite.png', '/bat-sprite.png', '/imp-sprite.png'][defeated % 3]}
-  alt={['슬라임', '박쥐 몬스터', '임프'][defeated % 3]}
-/>
-            <div className="monster-health">
-              <div style={{ width: `${(enemyHp / 3) * 100}%` }} />
-            </div>
-            <span className="monster-name">
-  {['슬라임', '박쥐', '임프'][defeated % 3]}
-</span>
+            <img className="tower-symbol" src="/wizard-sprite.png" alt="마법사" />
           </div>
-
+          <div
+            className={`monster ${enemyAtCastle ? 'monster-at-castle' : ''}`}
+            style={{ left: `${enemyPosition}%` }}
+          >
+            <img className="monster-sprite" src={monsterImages[monsterIndex]} alt={monsterNames[monsterIndex]} />
+            <div className="monster-health">
+              <div style={{ width: `${(enemyHp / enemyMaxHp) * 100}%` }} />
+            </div>
+            <span className="monster-name">{monsterNames[monsterIndex]}</span>
+          </div>
           {attack && <div className="magic-bolt">✦</div>}
         </div>
 
         <div className="battle-message">
           <span className={`feedback ${feedbackType}`}>{feedback}</span>
         </div>
+
+        {isPaused && (
+          <div className="paused-overlay">
+            <div>Ⅱ 일시정지</div>
+            <span>재개 버튼을 누르면 다시 시작해!</span>
+          </div>
+        )}
       </section>
 
       <section className="question-panel">
@@ -218,16 +268,14 @@ function App() {
           <span className="question-tag">MATH QUIZ</span>
           <span className="question-tip">정답을 누르면 마법이 발사돼!</span>
         </div>
-
         <div className="question-text">{question.text}</div>
-
         <div className="answer-grid">
           {question.choices.map((choice, index) => (
             <button
               className="answer-button"
               key={`${question.text}-${choice}`}
               onClick={() => chooseAnswer(choice)}
-              disabled={gameStatus !== 'playing'}
+              disabled={gameStatus !== 'playing' || isPaused}
             >
               <span className="choice-letter">{['A', 'B', 'C', 'D'][index]}</span>
               {choice}
@@ -240,21 +288,28 @@ function App() {
         <div className="result-overlay">
           <div className="result-card">
             <div className="result-icon">{gameStatus === 'won' ? '🏆' : '🛡️'}</div>
-            <h2>{gameStatus === 'won' ? '스테이지 클리어!' : '왕국이 위험해!'}</h2>
+            <h2>{gameStatus === 'won' ? `STAGE ${stage} 클리어!` : '왕국이 위험해!'}</h2>
             <p>
               {gameStatus === 'won'
-                ? '대단해! 몬스터 5마리를 모두 물리쳤어!'
-                : '조금만 더 연습해서 다시 도전해 보자!'}
+                ? `대단해! 몬스터 ${stageTarget}마리를 모두 물리쳤어!`
+                : '성의 내구도가 모두 소진됐어. 다시 도전해 보자!'}
             </p>
             <p className="result-coins">🪙 획득 코인: {coins}</p>
-            <button className="restart-button" onClick={restartGame}>다시 도전하기</button>
+            {gameStatus === 'won' && (
+              <button className="restart-button next-stage-button" onClick={nextStage}>
+                다음 스테이지 ▶
+              </button>
+            )}
+            <button className="restart-button" onClick={restartGame}>
+              {gameStatus === 'won' ? '처음부터 다시 하기' : '다시 도전하기'}
+            </button>
           </div>
         </div>
       )}
 
       <footer className="game-footer">
         <span>수학으로 왕국을 지켜 줘!</span>
-        <span>PIXEL QUEST · STAGE 01</span>
+        <span>PIXEL QUEST · STAGE {String(stage).padStart(2, '0')}</span>
       </footer>
     </main>
   )

@@ -7,9 +7,7 @@
   font-synthesis: none;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -17,9 +15,7 @@ body {
   min-height: 100vh;
 }
 
-button {
-  font: inherit;
-}
+button { font: inherit; }
 
 .game-shell {
   width: min(100% - 28px, 1050px);
@@ -41,11 +37,7 @@ button {
   margin-bottom: 18px;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.brand { display: flex; align-items: center; gap: 12px; }
 
 .brand-icon {
   display: grid;
@@ -72,6 +64,8 @@ button {
   color: #34405a;
 }
 
+.header-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
 .stage-label {
   padding: 10px 15px;
   color: #fff6d9;
@@ -80,9 +74,21 @@ button {
   font-size: 15px;
 }
 
-.stage-label span {
-  color: #f7d37a;
+.stage-label span { color: #f7d37a; }
+
+.pause-button {
+  min-height: 43px;
+  padding: 8px 13px;
+  color: #fff7df;
+  background: #526b8a;
+  border: 3px solid #344b68;
+  box-shadow: 0 3px 0 #344b68;
+  cursor: pointer;
+  white-space: nowrap;
 }
+
+.pause-button:hover:not(:disabled) { background: #6685aa; }
+.pause-button:disabled { opacity: 0.5; cursor: default; }
 
 .status-bar {
   display: grid;
@@ -103,9 +109,7 @@ button {
   font-size: 13px;
 }
 
-.status-item strong {
-  text-align: right;
-}
+.status-item strong { text-align: right; }
 
 .health-track {
   grid-column: 1 / -1;
@@ -115,18 +119,9 @@ button {
   border: 2px solid #777b70;
 }
 
-.health-fill {
-  height: 100%;
-  transition: width 0.25s;
-}
-
-.castle-fill {
-  background: #5cbd72;
-}
-
-.progress-fill {
-  background: #e7ad4e;
-}
+.health-fill { height: 100%; transition: width 0.25s; }
+.castle-fill { background: #5cbd72; }
+.progress-fill { background: #e7ad4e; }
 
 .coin-display {
   padding: 9px 12px;
@@ -150,23 +145,9 @@ button {
   background: linear-gradient(#83cce8, #c5e9e5);
 }
 
-.cloud {
-  position: absolute;
-  color: white;
-  font-size: 46px;
-  opacity: 0.9;
-}
-
-.cloud-one {
-  top: 24px;
-  left: 20%;
-}
-
-.cloud-two {
-  top: 62px;
-  right: 20%;
-  font-size: 34px;
-}
+.cloud { position: absolute; color: white; font-size: 46px; opacity: 0.9; }
+.cloud-one { top: 24px; left: 20%; }
+.cloud-two { top: 62px; right: 20%; font-size: 34px; }
 
 .sun {
   position: absolute;
@@ -224,10 +205,7 @@ button {
   text-shadow: 2px 2px #34405a;
 }
 
-.castle-tower {
-  font-size: clamp(42px, 8vw, 70px);
-  filter: drop-shadow(3px 4px 0 #5c493a);
-}
+.castle-tower { font-size: clamp(42px, 8vw, 70px); filter: drop-shadow(3px 4px 0 #5c493a); }
 
 .castle-flag {
   position: absolute;
@@ -236,9 +214,7 @@ button {
   font-size: 24px;
 }
 
-.castle span {
-  font-size: 12px;
-}
+.castle span { font-size: 12px; }
 
 .defense-tower {
   position: absolute;
@@ -259,18 +235,7 @@ button {
   filter: drop-shadow(2px 3px 0 #4b4c60);
 }
 
-.tower-name,
-.monster-name {
-  padding: 3px 6px;
-  color: white;
-  background: #34405a;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.tower-attack {
-  transform: translateY(-9px) scale(1.15);
-}
+.tower-attack { transform: translateY(-9px) scale(1.15); }
 
 .monster {
   position: absolute;
@@ -292,6 +257,8 @@ button {
   animation: bounce 0.7s infinite alternate;
 }
 
+.monster-at-castle .monster-sprite { animation: none; transform: translateX(-5px); }
+
 .monster-health {
   width: 48px;
   height: 7px;
@@ -300,10 +267,14 @@ button {
   border: 1px solid #fff;
 }
 
-.monster-health div {
-  height: 100%;
-  background: #ed5b5b;
-  transition: width 0.2s;
+.monster-health div { height: 100%; background: #ed5b5b; transition: width 0.2s; }
+
+.monster-name {
+  padding: 3px 6px;
+  color: white;
+  background: #34405a;
+  font-size: 10px;
+  white-space: nowrap;
 }
 
 .magic-bolt {
@@ -330,18 +301,26 @@ button {
   text-align: center;
 }
 
-.feedback {
-  color: white;
-  font-size: 13px;
+.feedback { color: white; font-size: 13px; }
+.feedback.good { color: #a8f3a8; }
+.feedback.bad { color: #ffb2a6; }
+
+.paused-overlay {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: #fff7df;
+  background: #18243acc;
+  text-align: center;
 }
 
-.feedback.good {
-  color: #a8f3a8;
-}
-
-.feedback.bad {
-  color: #ffb2a6;
-}
+.paused-overlay div { font-size: 32px; }
+.paused-overlay span { font-size: 14px; }
 
 .question-panel {
   margin-top: 16px;
@@ -367,10 +346,7 @@ button {
   letter-spacing: 1px;
 }
 
-.question-tip {
-  color: #82765d;
-  font-size: 12px;
-}
+.question-tip { color: #82765d; font-size: 12px; }
 
 .question-text {
   margin: 18px 0;
@@ -379,11 +355,7 @@ button {
   text-align: center;
 }
 
-.answer-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
+.answer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 
 .answer-button {
   position: relative;
@@ -403,15 +375,8 @@ button {
   box-shadow: 0 7px 0 #304c78;
 }
 
-.answer-button:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #304c78;
-}
-
-.answer-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
+.answer-button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #304c78; }
+.answer-button:disabled { opacity: 0.6; cursor: default; }
 
 .choice-letter {
   position: absolute;
@@ -449,24 +414,14 @@ button {
   text-align: center;
 }
 
-.result-icon {
-  font-size: 55px;
-}
-
-.result-card h2 {
-  color: #35435d;
-  font-size: 27px;
-}
-
-.result-card p {
-  color: #746448;
-}
-
-.result-coins {
-  font-size: 19px;
-}
+.result-icon { font-size: 55px; }
+.result-card h2 { color: #35435d; font-size: 27px; }
+.result-card p { color: #746448; }
+.result-coins { font-size: 19px; }
 
 .restart-button {
+  display: block;
+  width: 100%;
   margin-top: 12px;
   padding: 13px 24px;
   color: white;
@@ -476,6 +431,8 @@ button {
   cursor: pointer;
   font-size: 17px;
 }
+
+.next-stage-button { background: #d27a32; border-color: #8b4e20; box-shadow: 0 4px 0 #8b4e20; }
 
 @keyframes bounce {
   from { transform: translateY(0); }
@@ -495,35 +452,20 @@ button {
     border-width: 3px;
   }
 
+  .game-header { align-items: flex-start; }
+  .header-actions { width: 100%; justify-content: space-between; }
+  .stage-label { flex: 1; text-align: center; }
+
   .status-bar {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     padding: 10px;
   }
 
-  .coin-display {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-
-  .battlefield {
-    height: 290px;
-  }
-
-  .answer-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .answer-button {
-    min-height: 58px;
-  }
-
-  .question-panel {
-    padding: 13px;
-  }
-
-  .game-footer {
-    font-size: 9px;
-  }
+  .coin-display { grid-column: 1 / -1; justify-self: end; }
+  .battlefield { height: 290px; }
+  .answer-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .answer-button { min-height: 58px; }
+  .question-panel { padding: 13px; }
+  .game-footer { font-size: 9px; }
 }
